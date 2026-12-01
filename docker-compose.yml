@@ -1,0 +1,32 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - ELEVENLABS_API_KEY=${ELEVENLABS_API_KEY:-}
+      - ELEVENLABS_MODEL_ID=eleven_multilingual_v2
+      - DATABASE_URL=sqlite:///./voice_studio.db
+      - SECRET_KEY=${SECRET_KEY:?Set SECRET_KEY (a long random string) in your environment or backend/.env}
+      - STORAGE_DIR=/app/backend/storage
+    volumes:
+      - backend_storage:/app/backend/storage
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  backend_storage:
+

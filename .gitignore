@@ -1,0 +1,34 @@
+# ---- Secrets: never commit ----
+.env
+.env.*
+!.env.example
+backend/.env
+
+# ---- User data (voice recordings, generated audio/video, local database) ----
+storage/
+*.db
+*.sqlite3
+
+# ---- Local voice engine: virtualenv, multi-GB model files, generated samples ----
+# (models are downloaded by voice_engine/download_model.sh; OmniVoice weights are CC-BY-NC)
+voice_engine/.venv/
+voice_engine/models/
+voice_engine/samples/
+
+# ---- Dependencies & build output ----
+.venv/
+venv/
+node_modules/
+frontend/dist/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# ---- Local tooling / editor state ----
+.vexp/
+.claude/
+.agents/
+.vscode/
+*.log
+*.lock
+AGENTS.md
