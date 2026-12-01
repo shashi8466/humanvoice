@@ -177,6 +177,32 @@ docker-compose up --build
 
 ---
 
+### Option D: Vercel (multi-service) — read the limits first
+`vercel.json` deploys two services as one project on one domain:
+
+| Service | Root | Public at | Notes |
+|---|---|---|---|
+| `frontend` | `frontend/` | `/` | Vite build (`tsc && vite build` → `dist`) |
+| `backend` | `backend/` | `/api/*` | FastAPI, entrypoint `backend/index.py` (`index:app`); the service receives the full `/api/...` path, which is what the routes expect |
+
+No bindings are declared: the browser calls the backend through the public `/api` rewrite, and the voice engine is not a Vercel service.
+Set these under *Project Settings → Environment Variables*: `SECRET_KEY` (required — the app refuses to start without it),
+`DATABASE_URL` (a hosted Postgres such as Supabase; without it data lives in temporary storage and is erased on every cold start),
+`DEFAULT_VOICE_PROVIDER=elevenlabs` + `ELEVENLABS_API_KEY` (the free local engine cannot run on Vercel), and optionally `VOICE_ENGINE_URL`.
+
+**Known limits on Vercel** (the app's media pipeline was built for a server with a disk, FFmpeg and a GPU/CPU voice engine):
+
+| Limit | Effect on this app |
+|---|---|
+| Request bodies are capped at 4.5 MB (20 MiB in beta) | Video uploads (up to 200 MB) and voice uploads (up to 50 MB) cannot go through the backend function |
+| No FFmpeg in the Python runtime | Probing, converting, mixing and rendering video all shell out to `ffmpeg`/`ffprobe` |
+| Only temp storage is writable, per instance | Uploaded files are not shared between the requests of a multi-step flow, and are lost on cold start |
+| Functions are time-limited; background work after the response is not guaranteed | Narration generation runs as a background job for minutes |
+| Local OmniVoice needs PyTorch and ~8 GB of models and reads files by path | It cannot run on Vercel and cannot be reached as a remote service without changing how audio is passed |
+
+**Recommended split:** run the backend (and the voice engine) on a server with `docker-compose up`, and deploy only the frontend on Vercel,
+pointing `/api/*` at that server (an external rewrite destination in `vercel.json`).
+
 ## 🔑 Environment Variables (`backend/.env`)
 
 | Variable | Description | Default |

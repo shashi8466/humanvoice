@@ -1,0 +1,16 @@
+# Not needed to build or run on Vercel (the local voice engine and its models cannot run there at all)
+voice_engine/
+storage/
+*.db
+.venv/
+**/.venv/
+node_modules/
+**/node_modules/
+frontend/dist/
+backend/tests/
+.pytest_cache/
+*.log
+*.bat
+Dockerfile
+**/Dockerfile
+docker-compose.yml

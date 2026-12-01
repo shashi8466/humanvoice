@@ -76,13 +76,36 @@ class Settings(BaseSettings):
 
 settings = Settings()
 
+# True when running on Vercel (the platform sets VERCEL=1). There the code directory is read-only, only the
+# OS temp directory is writable (and it is per-instance and ephemeral), and many instances run at once.
+ON_VERCEL = bool(os.environ.get("VERCEL"))
+
 if not settings.SECRET_KEY.strip():
+    if ON_VERCEL:
+        # Every serverless instance would otherwise invent its own random key and reject tokens issued by
+        # another instance, so logins would fail at random. Make the misconfiguration obvious instead.
+        raise RuntimeError("SECRET_KEY is not set. Add it under Project Settings > Environment Variables in Vercel "
+                           "(a long random string, e.g. python -c \"import secrets; print(secrets.token_urlsafe(48))\").")
     import secrets
     import logging
     settings.SECRET_KEY = secrets.token_urlsafe(48)
     logging.getLogger("voiceverse.config").warning(
         "SECRET_KEY is not set in backend/.env - using a random key for this run. Logins will expire when "
         "the server restarts. Set a permanent value (see backend/.env.example).")
+
+if ON_VERCEL:
+    import logging
+    import tempfile
+    _log = logging.getLogger("voiceverse.config")
+    # "./storage" is inside the read-only deployment bundle; use the writable temp directory instead.
+    if settings.STORAGE_DIR in ("./storage", "storage"):
+        settings.STORAGE_DIR = os.path.join(tempfile.gettempdir(), "voiceverse_storage")
+    if settings.DATABASE_URL.startswith("sqlite"):
+        # SQLite on Vercel lives in per-instance temp storage and is lost on every cold start: accounts,
+        # voices and projects would disappear. Set DATABASE_URL to a hosted Postgres (e.g. Supabase).
+        settings.DATABASE_URL = "sqlite:///" + os.path.join(tempfile.gettempdir(), "voice_studio.db").replace("\\", "/")
+        _log.warning("DATABASE_URL is not set: using temporary SQLite storage that is erased on every cold start. "
+                     "Set DATABASE_URL to a hosted Postgres database for persistent data.")
 
 # Ensure storage directories exist
 os.makedirs(os.path.join(settings.STORAGE_DIR, "audio"), exist_ok=True)

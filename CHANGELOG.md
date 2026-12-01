@@ -2,6 +2,26 @@
 
 All notable changes to VoiceVerse AI. Dates are when the change was made.
 
+## 2026-12-02 — Vercel multi-service configuration
+
+### Added
+- `vercel.json`: `frontend` (Vite, public at `/`) and `backend` (FastAPI, public at `/api/*`, entrypoint
+  `backend/index.py`) as one project. `.vercelignore` keeps the voice engine, models, recordings and test files out of the upload.
+- `backend/index.py`: makes the `backend.app…` imports work when Vercel runs the service from `backend/` and the
+  repository root is not importable (verified by importing it with only `backend/` on the path).
+
+### Changed
+- On Vercel (`VERCEL=1`) the app uses the temp directory for storage instead of the read-only `./storage`, falls back to
+  temporary SQLite with a warning, and **refuses to start without `SECRET_KEY`** (each serverless instance would
+  otherwise generate its own key and reject the others' logins). Local and Docker runs behave exactly as before.
+- Saving settings in the UI no longer crashes on a read-only filesystem (the value applies to the running instance only).
+- The "backend unreachable" message no longer hard-codes `localhost:8000`.
+
+### Known limits (see README, "Option D")
+Request bodies are capped at 4.5 MB, there is no FFmpeg in the Python runtime, only per-instance temp storage is writable and
+background jobs are not guaranteed after a response, so uploads, rendering and long narration jobs do not work on Vercel as
+the app is built today. The local OmniVoice engine cannot run there.
+
 ## 2026-12-01 — Long videos: faster, clearer progress, fewer false rejections
 
 ### Fixed

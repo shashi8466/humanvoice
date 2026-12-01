@@ -29,7 +29,7 @@ async function handleResponse<T>(res: Response): Promise<T> {
       errorMsg = err.detail || err.message || errorMsg;
     } catch {
       if (res.status === 500 || res.status === 502) {
-        errorMsg = 'Backend server is unreachable (http://localhost:8000). Please ensure start_backend.bat or start_all.bat is running.';
+        errorMsg = 'The backend API did not respond. If you run VoiceVerse locally, make sure start_backend.bat or start_all.bat is running; if it is deployed, check the backend service logs.';
       }
     }
     throw new Error(errorMsg);

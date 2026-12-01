@@ -68,8 +68,13 @@ def update_env_file(key: str, value: str):
     else:
         new_content = content + f"\n{key}={value}\n"
 
-    with open(env_path, "w", encoding="utf-8") as f:
-        f.write(new_content)
+    try:
+        with open(env_path, "w", encoding="utf-8") as f:
+            f.write(new_content)
+    except OSError:
+        # Read-only deployment (e.g. Vercel): the new value still applies to this running instance via
+        # `settings`, but it cannot be persisted - set it as an environment variable in the host's dashboard.
+        pass
 
 
 async def verify_elevenlabs_key(api_key: str) -> Dict[str, Any]:
