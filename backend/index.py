@@ -23,6 +23,30 @@ except ModuleNotFoundError:
     _pkg.__file__ = os.path.join(_HERE, "__init__.py")
     sys.modules["backend"] = _pkg
 
-from backend.app.main import app  # noqa: E402  (FastAPI instance; routes are mounted under /api)
+try:
+    from backend.app.main import app  # noqa: E402  (FastAPI instance; routes are mounted under /api)
+except Exception as _exc:  # startup failed (typically a missing environment variable)
+    import re
+    import traceback
+
+    traceback.print_exc()  # full details go to the Vercel runtime logs
+
+    # Serve a clear, actionable JSON error for every /api request instead of an opaque
+    # "500 FUNCTION_INVOCATION_FAILED". Credentials inside URLs are masked before anything is shown.
+    _msg = re.sub(r"://[^/\s:@]+:[^@\s]+@", "://***:***@", f"{type(_exc).__name__}: {_exc}")[:400]
+
+    from fastapi import FastAPI
+    from fastapi.responses import JSONResponse
+
+    app = FastAPI(title="VoiceVerse AI (failed to start)")
+
+    @app.api_route("/{path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"])
+    async def _startup_failed(path: str):
+        return JSONResponse(
+            status_code=503,
+            content={"detail": f"The backend failed to start: {_msg} "
+                               f"- check the environment variables in Vercel (Settings > Environment Variables) "
+                               f"and the runtime logs, then redeploy."},
+        )
 
 __all__ = ["app"]

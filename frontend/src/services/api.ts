@@ -24,15 +24,21 @@ function getAuthHeaders(): HeadersInit {
 async function handleResponse<T>(res: Response): Promise<T> {
   if (!res.ok) {
     let errorMsg = `Request failed with status ${res.status}`;
+    const raw = await res.text().catch(() => '');
     try {
-      const err = await res.json();
+      const err = JSON.parse(raw);
       errorMsg = err.detail || err.message || errorMsg;
     } catch {
-      if (res.status === 500 || res.status === 502) {
-        errorMsg = 'The backend API did not respond. If you run VoiceVerse locally, make sure start_backend.bat or start_all.bat is running; if it is deployed, check the backend service logs.';
+      if (res.status >= 500) {
+        // Not JSON: the app itself did not answer (crashed, not started, or a platform error page).
+        const hint = raw.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 140);
+        errorMsg =
+          `The backend API did not respond (HTTP ${res.status}${hint ? `: ${hint}` : ''}). ` +
+          'If you run VoiceVerse locally, make sure start_backend.bat or start_all.bat is running; ' +
+          'if it is deployed, check the backend runtime logs and environment variables.';
       }
     }
-    throw new Error(errorMsg);
+    throw new Error(typeof errorMsg === 'string' ? errorMsg : JSON.stringify(errorMsg));
   }
   return res.json();
 }
