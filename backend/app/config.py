@@ -80,18 +80,25 @@ settings = Settings()
 # OS temp directory is writable (and it is per-instance and ephemeral), and many instances run at once.
 ON_VERCEL = bool(os.environ.get("VERCEL"))
 
+# Problems that make the app unusable. main.py answers every /api request with a clear 503 explaining them
+# (instead of crashing at import, which on Vercel only shows an opaque "500 FUNCTION_INVOCATION_FAILED").
+STARTUP_ERRORS: List[str] = []
+
 if not settings.SECRET_KEY.strip():
-    if ON_VERCEL:
-        # Every serverless instance would otherwise invent its own random key and reject tokens issued by
-        # another instance, so logins would fail at random. Make the misconfiguration obvious instead.
-        raise RuntimeError("SECRET_KEY is not set. Add it under Project Settings > Environment Variables in Vercel "
-                           "(a long random string, e.g. python -c \"import secrets; print(secrets.token_urlsafe(48))\").")
     import secrets
     import logging
     settings.SECRET_KEY = secrets.token_urlsafe(48)
-    logging.getLogger("voiceverse.config").warning(
-        "SECRET_KEY is not set in backend/.env - using a random key for this run. Logins will expire when "
-        "the server restarts. Set a permanent value (see backend/.env.example).")
+    if ON_VERCEL:
+        # Every serverless instance would otherwise invent its own random key and reject tokens issued by
+        # another instance, so logins would fail at random. Refuse to serve until it is configured.
+        STARTUP_ERRORS.append(
+            "SECRET_KEY is not set. Add it under Project Settings > Environment Variables in Vercel "
+            "(a long random string, e.g. python -c \"import secrets; print(secrets.token_urlsafe(48))\"), "
+            "enable it for Production, then redeploy.")
+    else:
+        logging.getLogger("voiceverse.config").warning(
+            "SECRET_KEY is not set in backend/.env - using a random key for this run. Logins will expire when "
+            "the server restarts. Set a permanent value (see backend/.env.example).")
 
 if ON_VERCEL:
     import logging

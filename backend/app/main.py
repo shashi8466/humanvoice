@@ -34,6 +34,19 @@ app = FastAPI(
     openapi_url=f"{settings.API_V1_STR}/openapi.json"
 )
 
+from backend.app.config import STARTUP_ERRORS
+
+if STARTUP_ERRORS:
+    # Misconfigured deployment (e.g. SECRET_KEY missing on Vercel): say so on every request - the app's
+    # own error handling shows this text - rather than serving with a broken configuration.
+    from fastapi import Request
+    from fastapi.responses import JSONResponse
+    logging.getLogger("voiceverse.config").error("Refusing to serve: %s", " | ".join(STARTUP_ERRORS))
+
+    @app.middleware("http")
+    async def _refuse_when_misconfigured(request: Request, call_next):
+        return JSONResponse(status_code=503, content={"detail": "The backend is not configured: " + " ".join(STARTUP_ERRORS)})
+
 # CORS Setup
 app.add_middleware(
     CORSMiddleware,
