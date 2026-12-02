@@ -91,7 +91,7 @@ def login(user_in: UserLogin, db: Session = Depends(get_db)):
 def forgot_password(req: PasswordResetRequest, db: Session = Depends(get_db)):
     user = db.query(User).filter(User.email == req.email.lower()).first()
     # Always return success message for security to prevent user enumeration
-    return {"message": "If that email address is registered, password reset instructions have been sent."}
+    return {"message": "Password reset by email is not configured on this server. Ask the administrator to reset it."}
 
 
 @router.get("/me", response_model=UserResponse)

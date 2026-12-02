@@ -118,7 +118,7 @@ Double-click `start_all.bat` or run:
 ```
 - Frontend: [http://localhost:3000](http://localhost:3000)
 - Backend Docs: [http://localhost:8000/docs](http://localhost:8000/docs)
-- **Demo Account**: `demo@voiceverse.ai` / `DemoPass123!` (Pre-loaded with 10,000 credits)
+- **Accounts**: there is no demo login. Open the app and choose *Create an account* (email + password of 8+ characters).
 
 ---
 

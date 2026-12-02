@@ -4,9 +4,48 @@
 
 @layer base {
   body {
-    @apply bg-slate-950 text-slate-100;
+    @apply bg-ink-950 text-slate-100;
+    font-feature-settings: 'cv11', 'ss01';
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: rgba(139, 92, 246, 0.45); }
+}
+
+@layer components {
+  .logo-mark {
+    @apply flex h-9 w-9 items-center justify-center rounded-xl text-base font-bold text-white
+      bg-gradient-to-br from-brand-500 to-fuchsia-500 shadow-lg shadow-brand-500/30 ring-1 ring-white/20;
+  }
+  .text-gradient {
+    @apply bg-gradient-to-r from-brand-300 via-fuchsia-300 to-sky-300 bg-clip-text text-transparent;
+  }
+  .bg-mesh {
+    background:
+      radial-gradient(60% 50% at 15% 10%, rgba(139, 92, 246, 0.28), transparent 60%),
+      radial-gradient(50% 45% at 90% 85%, rgba(217, 70, 239, 0.18), transparent 60%),
+      radial-gradient(40% 40% at 80% 5%, rgba(56, 189, 248, 0.12), transparent 60%),
+      #07090f;
+  }
+  .field-label { @apply mb-1.5 block text-xs font-medium text-slate-300; }
+  .field-icon { @apply pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500; }
+  .field-input {
+    @apply w-full rounded-xl border border-white/10 bg-white/[0.04] py-2.5 px-3.5 text-sm text-slate-100
+      placeholder:text-slate-600 transition focus:border-brand-400 focus:bg-white/[0.06] focus:outline-none
+      focus:ring-4 focus:ring-brand-500/15;
+  }
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-brand-500 to-brand-600
+      px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-brand-600/25 ring-1 ring-white/15 transition
+      hover:from-brand-400 hover:to-brand-500 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50;
   }
 }
+
+/* Premium surface refinements applied across existing pages */
+main .bg-slate-900 { background-color: rgba(255, 255, 255, 0.035); backdrop-filter: blur(6px); }
+main .border-slate-800 { border-color: rgba(255, 255, 255, 0.08); }
+main .rounded-3xl, main .rounded-2xl { box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 12px 32px -16px rgba(0, 0, 0, 0.6); }
+main { background:
+  radial-gradient(60% 40% at 100% 0%, rgba(139, 92, 246, 0.08), transparent 60%), transparent; }
 
 @keyframes fadeIn {
   from {

@@ -23,11 +23,9 @@ const MainApp: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center text-slate-400">
-        <div className="w-10 h-10 rounded-full border-2 border-brand-500 border-t-transparent animate-spin mb-4" />
-        <span className="text-xs font-semibold tracking-wider uppercase font-mono">
-          Loading VoiceVerse Studio...
-        </span>
+      <div className="min-h-screen bg-mesh flex flex-col items-center justify-center text-slate-400">
+        <div className="logo-mark mb-5 animate-pulse">V</div>
+        <span className="text-xs font-medium tracking-wide text-slate-500">Loading your studio…</span>
       </div>
     );
   }
@@ -54,7 +52,7 @@ const MainApp: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans">
+    <div className="min-h-screen bg-ink-950 text-slate-100 flex flex-col font-sans">
       <Navbar />
 
       <div className="flex-1 flex overflow-hidden">

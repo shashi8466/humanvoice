@@ -36,6 +36,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     refreshUser();
+    const onUnauthorized = () => setUser(null);
+    window.addEventListener('voiceverse:unauthorized', onUnauthorized);
+    return () => window.removeEventListener('voiceverse:unauthorized', onUnauthorized);
   }, []);
 
   const login = async (email: string, pass: string) => {

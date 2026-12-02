@@ -108,11 +108,17 @@ if ON_VERCEL:
     if settings.STORAGE_DIR in ("./storage", "storage"):
         settings.STORAGE_DIR = os.path.join(tempfile.gettempdir(), "voiceverse_storage")
     if settings.DATABASE_URL.startswith("sqlite"):
-        # SQLite on Vercel lives in per-instance temp storage and is lost on every cold start: accounts,
-        # voices and projects would disappear. Set DATABASE_URL to a hosted Postgres (e.g. Supabase).
+        # SQLite on Vercel lives in per-instance temp storage: an account created on one instance does not
+        # exist on the next, so sign-up works and the following login fails with 401. Refuse instead.
+        STARTUP_ERRORS.append(
+            "DATABASE_URL is not set. Sign-up and login need a real hosted database: add your Supabase "
+            "Postgres connection string as DATABASE_URL in Vercel (Supabase > Project Settings > Database > "
+            "Connection string > Transaction pooler), then redeploy.")
         settings.DATABASE_URL = "sqlite:///" + os.path.join(tempfile.gettempdir(), "voice_studio.db").replace("\\", "/")
-        _log.warning("DATABASE_URL is not set: using temporary SQLite storage that is erased on every cold start. "
-                     "Set DATABASE_URL to a hosted Postgres database for persistent data.")
+
+# Hosted providers hand out "postgres://..." which SQLAlchemy 2 no longer accepts.
+if settings.DATABASE_URL.startswith("postgres://"):
+    settings.DATABASE_URL = "postgresql://" + settings.DATABASE_URL[len("postgres://"):]
 
 # Ensure storage directories exist
 os.makedirs(os.path.join(settings.STORAGE_DIR, "audio"), exist_ok=True)

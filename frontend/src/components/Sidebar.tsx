@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   LayoutDashboard,
   Mic2,
@@ -16,62 +16,96 @@ interface SidebarProps {
   onSelectTab: (tab: string) => void;
 }
 
+const GROUPS = [
+  {
+    label: 'Studio',
+    items: [
+      { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+      { id: 'create-voice', label: 'Create Voice', icon: PlusCircle },
+      { id: 'voices', label: 'My Voices', icon: Mic2 },
+    ],
+  },
+  {
+    label: 'Create',
+    items: [
+      { id: 'tts', label: 'Text to Speech', icon: Volume2 },
+      { id: 'video', label: 'Video Voiceover', icon: Video },
+    ],
+  },
+  {
+    label: 'Library',
+    items: [
+      { id: 'audio-library', label: 'Audio', icon: Music },
+      { id: 'video-library', label: 'Video', icon: Film },
+    ],
+  },
+  {
+    label: 'Account',
+    items: [
+      { id: 'credits', label: 'Usage & Credits', icon: Coins },
+      { id: 'settings', label: 'Settings', icon: Settings },
+    ],
+  },
+];
+
+const PROVIDER_LABEL: Record<string, string> = {
+  omnivoice: 'OmniVoice (local)',
+  elevenlabs: 'ElevenLabs',
+};
+
 export const Sidebar: React.FC<SidebarProps> = ({ currentTab, onSelectTab }) => {
-  const navItems = [
-    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { id: 'voices', label: 'My Voices', icon: Mic2 },
-    { id: 'create-voice', label: 'Create Voice', icon: PlusCircle, badge: 'Studio' },
-    { id: 'tts', label: 'Text to Speech', icon: Volume2, highlight: true },
-    { id: 'video', label: 'Video Voiceover', icon: Video, badge: 'Multilingual' },
-    { id: 'audio-library', label: 'Audio Library', icon: Music },
-    { id: 'video-library', label: 'Video Library', icon: Film },
-    { id: 'credits', label: 'Usage & Credits', icon: Coins },
-    { id: 'settings', label: 'Settings', icon: Settings },
-  ];
+  const [provider, setProvider] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch('/api/health')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((h) => h && setProvider(h.provider))
+      .catch(() => setProvider(null));
+  }, []);
 
   return (
-    <aside className="w-64 border-r border-slate-800 bg-slate-950 flex flex-col shrink-0 min-h-[calc(100vh-4rem)] p-4 select-none">
-      <div className="space-y-1.5 flex-1">
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          const isActive = currentTab === item.id;
-          return (
-            <button
-              key={item.id}
-              onClick={() => onSelectTab(item.id)}
-              className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl font-medium text-xs transition-all ${
-                isActive
-                  ? 'bg-gradient-to-r from-brand-600/90 to-brand-500/90 text-white shadow-md shadow-brand-600/20 font-semibold'
-                  : 'text-slate-400 hover:text-slate-100 hover:bg-slate-900/80'
-              }`}
-            >
-              <div className="flex items-center gap-3">
-                <Icon className={`w-4 h-4 ${isActive ? 'text-white' : item.highlight ? 'text-brand-400' : 'text-slate-400'}`} />
-                <span>{item.label}</span>
-              </div>
-              {item.badge && (
-                <span
-                  className={`text-[9px] font-bold px-1.5 py-0.5 rounded-md uppercase tracking-wider ${
-                    isActive
-                      ? 'bg-white/20 text-white'
-                      : 'bg-brand-500/10 text-brand-400 border border-brand-500/20'
-                  }`}
-                >
-                  {item.badge}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
+    <aside className="w-60 shrink-0 border-r border-white/5 bg-ink-900/60 backdrop-blur flex flex-col min-h-[calc(100vh-4rem)] p-4 select-none">
+      <nav className="flex-1 space-y-6">
+        {GROUPS.map((group) => (
+          <div key={group.label}>
+            <div className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+              {group.label}
+            </div>
+            <div className="space-y-0.5">
+              {group.items.map((item) => {
+                const Icon = item.icon;
+                const active = currentTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => onSelectTab(item.id)}
+                    className={`group relative flex w-full items-center gap-3 rounded-lg px-3 py-2 text-[13px] font-medium transition ${
+                      active
+                        ? 'bg-brand-500/15 text-white ring-1 ring-inset ring-brand-400/25'
+                        : 'text-slate-400 hover:bg-white/5 hover:text-slate-100'
+                    }`}
+                  >
+                    {active && <span className="absolute -left-4 h-5 w-1 rounded-r bg-brand-400" />}
+                    <Icon className={`h-4 w-4 ${active ? 'text-brand-300' : 'text-slate-500 group-hover:text-slate-300'}`} />
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </nav>
 
-      {/* Model banner at bottom */}
-      <div className="mt-auto p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/80 text-left">
-        <div className="text-[11px] font-semibold text-slate-300">Model Engine</div>
-        <div className="text-[10px] text-brand-400 font-mono mt-0.5">Eleven Multilingual v2</div>
-        <div className="text-[10px] text-slate-500 mt-1">Telugu, English, Hindi + 14 Languages</div>
+      <div className="mt-6 rounded-xl border border-white/8 bg-white/[0.03] p-3.5">
+        <div className="flex items-center gap-2 text-[11px] font-medium text-slate-300">
+          <span className={`h-1.5 w-1.5 rounded-full ${provider ? 'bg-emerald-400' : 'bg-slate-600'}`} />
+          Voice engine
+        </div>
+        <div className="mt-1 text-xs text-brand-300">
+          {provider ? PROVIDER_LABEL[provider] || provider : 'Checking…'}
+        </div>
+        <div className="mt-1 text-[10px] text-slate-500">Telugu · Hindi · English</div>
       </div>
     </aside>
   );
 };
-

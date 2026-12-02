@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { AlertCircle, ArrowRight, Lock, Mail, User } from 'lucide-react';
+import { AuthLayout } from '../components/AuthLayout';
+import { AlertCircle, ArrowRight, Lock, Mail, User, Eye, EyeOff } from 'lucide-react';
 
 interface RegisterProps {
   onSwitchToLogin: () => void;
@@ -11,16 +12,21 @@ export const Register: React.FC<RegisterProps> = ({ onSwitchToLogin }) => {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email || !password) return;
+    if (password.length < 8) {
+      setError('Use a password of at least 8 characters.');
+      return;
+    }
     try {
       setLoading(true);
       setError(null);
-      await register(email, password, fullName);
+      await register(email.trim(), password, fullName.trim());
     } catch (err: any) {
       setError(err.message || 'Registration failed. Please try another email.');
     } finally {
@@ -29,100 +35,70 @@ export const Register: React.FC<RegisterProps> = ({ onSwitchToLogin }) => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 flex flex-col justify-center items-center p-6 selection:bg-brand-500 selection:text-white">
-      <div className="max-w-md w-full space-y-8 animate-fadeIn">
-        <div className="text-center">
-          <div className="w-12 h-12 mx-auto rounded-2xl bg-gradient-to-tr from-brand-600 to-fuchsia-500 flex items-center justify-center shadow-xl shadow-brand-500/25 mb-4">
-            <span className="font-extrabold text-white text-2xl">V</span>
-          </div>
-          <h2 className="text-2xl font-extrabold text-white tracking-tight">
-            Create your Studio Account
-          </h2>
-          <p className="mt-1 text-xs text-slate-400">
-            Get 5,000 free starter credits for voice cloning & video dubbing
-          </p>
-        </div>
-
-        {error && (
-          <div className="p-4 rounded-xl bg-red-950/50 border border-red-800 text-red-200 text-xs flex items-center gap-3">
-            <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
-            <span>{error}</span>
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="bg-slate-900 border border-slate-800 rounded-3xl p-8 shadow-2xl space-y-5">
-          <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-slate-300">Full Name</label>
-            <div className="relative">
-              <User className="w-4 h-4 text-slate-500 absolute left-3.5 top-3.5" />
-              <input
-                type="text"
-                required
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder="Ravi Kumar"
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-xs text-slate-100 focus:outline-none focus:border-brand-500 transition"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-slate-300">Email Address</label>
-            <div className="relative">
-              <Mail className="w-4 h-4 text-slate-500 absolute left-3.5 top-3.5" />
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@company.com"
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-xs text-slate-100 focus:outline-none focus:border-brand-500 transition"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-slate-300">Password</label>
-            <div className="relative">
-              <Lock className="w-4 h-4 text-slate-500 absolute left-3.5 top-3.5" />
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-xs text-slate-100 focus:outline-none focus:border-brand-500 transition"
-              />
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold shadow-lg shadow-brand-600/30 transition transform hover:-translate-y-0.5 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-          >
-            {loading ? (
-              <span className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full" />
-            ) : (
-              <>
-                Create Account & Claim Credits
-                <ArrowRight className="w-4 h-4" />
-              </>
-            )}
-          </button>
-        </form>
-
-        <div className="text-center text-xs text-slate-400">
+    <AuthLayout
+      title="Create your account"
+      subtitle="Start cloning voices and voicing videos."
+      footer={
+        <>
           Already have an account?{' '}
-          <button
-            onClick={onSwitchToLogin}
-            className="text-brand-400 hover:underline font-bold"
-          >
+          <button onClick={onSwitchToLogin} className="font-medium text-brand-300 hover:text-brand-200">
             Sign in
           </button>
+        </>
+      }
+    >
+      {error && (
+        <div role="alert" className="mb-5 flex items-start gap-3 rounded-xl border border-red-500/30 bg-red-500/10 p-3.5 text-sm text-red-200">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
+          <span>{error}</span>
         </div>
-      </div>
-    </div>
+      )}
+
+      <form onSubmit={handleSubmit} className="space-y-5">
+        <div>
+          <label className="field-label" htmlFor="reg-name">Full name</label>
+          <div className="relative">
+            <User className="field-icon" />
+            <input id="reg-name" type="text" required autoComplete="name" value={fullName}
+              onChange={(e) => setFullName(e.target.value)} placeholder="Your name" className="field-input pl-10" />
+          </div>
+        </div>
+
+        <div>
+          <label className="field-label" htmlFor="reg-email">Email</label>
+          <div className="relative">
+            <Mail className="field-icon" />
+            <input id="reg-email" type="email" required autoComplete="email" value={email}
+              onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" className="field-input pl-10" />
+          </div>
+        </div>
+
+        <div>
+          <label className="field-label" htmlFor="reg-password">Password</label>
+          <div className="relative">
+            <Lock className="field-icon" />
+            <input id="reg-password" type={showPassword ? 'text' : 'password'} required minLength={8}
+              autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)}
+              placeholder="At least 8 characters" className="field-input pl-10 pr-10" />
+            <button type="button" onClick={() => setShowPassword((s) => !s)}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300">
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" disabled={loading} className="btn-primary w-full">
+          {loading ? (
+            <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+          ) : (
+            <>
+              Create account
+              <ArrowRight className="h-4 w-4" />
+            </>
+          )}
+        </button>
+      </form>
+    </AuthLayout>
   );
 };
-

@@ -1,6 +1,6 @@
 import React from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { Coins, User as UserIcon, RefreshCw, LogOut } from 'lucide-react';
+import { Coins, RefreshCw, LogOut } from 'lucide-react';
 
 interface NavbarProps {
   onToggleSidebar?: () => void;
@@ -16,56 +16,37 @@ export const Navbar: React.FC<NavbarProps> = () => {
     setTimeout(() => setIsRefreshing(false), 500);
   };
 
+  const initial = (user?.full_name || user?.email || '?')[0].toUpperCase();
+
   return (
-    <header className="h-16 border-b border-slate-800 bg-slate-950/80 backdrop-blur-md px-6 flex items-center justify-between sticky top-0 z-30">
+    <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-white/5 bg-ink-950/80 px-6 backdrop-blur-xl">
       <div className="flex items-center gap-3">
-        <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-brand-600 to-fuchsia-500 flex items-center justify-center shadow-lg shadow-brand-500/25">
-          <span className="font-extrabold text-white text-base">V</span>
-        </div>
-        <div>
-          <span className="font-bold text-slate-100 text-base tracking-tight">VoiceVerse</span>
-          <span className="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-brand-500/10 text-brand-400 border border-brand-500/20">
-            STUDIO PRO
-          </span>
-        </div>
+        <div className="logo-mark !h-8 !w-8 !rounded-lg !text-sm">V</div>
+        <span className="text-[15px] font-semibold tracking-tight text-white">VoiceVerse</span>
       </div>
 
       <div className="flex items-center gap-4">
-        {/* Credits Pill */}
-        <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900 border border-slate-800 text-xs font-semibold text-slate-200">
-          <Coins className="w-4 h-4 text-amber-400" />
-          <span>{user?.available_credits?.toLocaleString() ?? 5000} Credits</span>
-          <button
-            onClick={handleRefreshCredits}
-            title="Refresh balance"
-            className="text-slate-400 hover:text-slate-200 transition"
-          >
-            <RefreshCw className={`w-3 h-3 ${isRefreshing ? 'animate-spin' : ''}`} />
+        <div className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-slate-200">
+          <Coins className="h-3.5 w-3.5 text-amber-300" />
+          <span>{user ? user.available_credits.toLocaleString() : '—'} credits</span>
+          <button onClick={handleRefreshCredits} title="Refresh balance" className="text-slate-500 transition hover:text-slate-200">
+            <RefreshCw className={`h-3 w-3 ${isRefreshing ? 'animate-spin' : ''}`} />
           </button>
         </div>
 
-        {/* User Profile */}
-        <div className="flex items-center gap-2.5 pl-2 border-l border-slate-800">
-          <div className="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-300 font-bold text-xs">
-            {user?.full_name ? user.full_name[0].toUpperCase() : <UserIcon className="w-4 h-4" />}
+        <div className="flex items-center gap-2.5 border-l border-white/10 pl-4">
+          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-fuchsia-500 text-xs font-semibold text-white ring-1 ring-white/20">
+            {initial}
           </div>
-          <div className="hidden sm:block text-left">
-            <div className="text-xs font-semibold text-slate-200 truncate max-w-[120px]">
-              {user?.full_name || user?.email}
-            </div>
-            <div className="text-[10px] text-slate-400 truncate max-w-[120px]">{user?.email}</div>
+          <div className="hidden text-left sm:block">
+            <div className="max-w-[140px] truncate text-xs font-medium text-slate-100">{user?.full_name || user?.email}</div>
+            <div className="max-w-[140px] truncate text-[10px] text-slate-500">{user?.email}</div>
           </div>
-
-          <button
-            onClick={logout}
-            title="Log out"
-            className="p-1.5 rounded-lg text-slate-400 hover:text-red-400 hover:bg-slate-900 transition ml-1"
-          >
-            <LogOut className="w-4 h-4" />
+          <button onClick={logout} title="Sign out" className="ml-1 rounded-lg p-1.5 text-slate-500 transition hover:bg-white/5 hover:text-red-300">
+            <LogOut className="h-4 w-4" />
           </button>
         </div>
       </div>
     </header>
   );
 };
-

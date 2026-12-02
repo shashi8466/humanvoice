@@ -22,6 +22,12 @@ function getAuthHeaders(): HeadersInit {
 }
 
 async function handleResponse<T>(res: Response): Promise<T> {
+  if (res.status === 401 && !/\/auth\/(login|register)/.test(res.url) && localStorage.getItem('voiceverse_token')) {
+    // The saved session is no longer valid (expired, or the server's signing key changed): sign out cleanly.
+    localStorage.removeItem('voiceverse_token');
+    window.dispatchEvent(new Event('voiceverse:unauthorized'));
+    throw new Error('Your session has expired. Please sign in again.');
+  }
   if (!res.ok) {
     let errorMsg = `Request failed with status ${res.status}`;
     const raw = await res.text().catch(() => '');

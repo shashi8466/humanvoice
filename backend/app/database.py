@@ -13,7 +13,8 @@ if database_url.startswith("sqlite"):
 engine = create_engine(
     database_url,
     connect_args=connect_args,
-    echo=False
+    echo=False,
+    pool_pre_ping=True,  # drop dead connections (hosted Postgres closes idle ones)
 )
 
 # Enable SQLite foreign key enforcement
@@ -75,37 +76,7 @@ def init_db():
     except Exception as e:
         print(f"Notice during voice_profiles migration: {e}")
 
-    # Check if demo/admin user exists, if not seed it with default credits
-    db = SessionLocal()
-    try:
-        from backend.app.models.user import User, UsageCredits
-        from backend.app.utils.security import get_password_hash
-        
-        demo_user = db.query(User).filter(User.email == "demo@voiceverse.ai").first()
-        if not demo_user:
-            demo_user = User(
-                email="demo@voiceverse.ai",
-                hashed_password=get_password_hash("DemoPass123!"),
-                full_name="Demo Creator",
-                is_active=True,
-                is_verified=True
-            )
-            db.add(demo_user)
-            db.flush()
-            
-            credits = UsageCredits(
-                user_id=demo_user.id,
-                available_credits=10000,
-                used_credits=0,
-                tier="pro"
-            )
-            db.add(credits)
-            db.commit()
-    except Exception as e:
-        db.rollback()
-        print(f"Notice during DB initialization: {e}")
-    finally:
-        db.close()
+    # No accounts are seeded: every user signs up with their own email and password.
 
 
 def configure_database(new_url: str):
