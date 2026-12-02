@@ -17,12 +17,13 @@ import {
 const API_BASE = '/api';
 
 // Only administrators may see which engines/services power the app; everyone else gets neutral wording.
-let adminSession = false;
-export function setAdminSession(isAdmin: boolean) {
-  adminSession = isAdmin;
+// Wording is scrubbed only while a non-admin user is signed in (setup/config messages stay readable otherwise).
+let scrubMessages = false;
+export function setAdminSession(isAdmin: boolean, signedIn = true) {
+  scrubMessages = signedIn && !isAdmin;
 }
 function scrubForUser(msg: string): string {
-  if (adminSession) return msg;
+  if (!scrubMessages) return msg;
   return msg
     .replace(/eleven\s?labs?/gi, 'the voice engine')
     .replace(/omni\s?voice/gi, 'the voice engine')

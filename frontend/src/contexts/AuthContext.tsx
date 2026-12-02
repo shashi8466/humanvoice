@@ -19,7 +19,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [loading, setLoading] = useState(true);
 
   const isAdmin = !!user?.is_admin;
-  setAdminSession(isAdmin);
+  setAdminSession(isAdmin, !!user);
 
   const refreshUser = async () => {
     try {
