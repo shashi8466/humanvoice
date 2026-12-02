@@ -9,6 +9,7 @@ _TEST_ROOT = tempfile.mkdtemp(prefix="voiceverse_tests_")
 os.environ["DATABASE_URL"] = "sqlite:///" + os.path.join(_TEST_ROOT, "test.db").replace("\\", "/")
 os.environ["STORAGE_DIR"] = os.path.join(_TEST_ROOT, "storage")
 os.environ["ALLOW_SANDBOX_PROVIDER"] = "true"
+os.environ["SUPABASE_STORAGE_ENABLED"] = "false"   # never touch the real bucket from tests
 os.environ["ADMIN_EMAIL"] = "admin-test@example.com"
 os.environ["ADMIN_PASSWORD"] = "admin-test-pw"
 

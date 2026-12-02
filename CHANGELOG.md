@@ -2,6 +2,14 @@
 
 All notable changes to VoiceVerse AI. Dates are when the change was made.
 
+## 2026-12-03 - Supabase for data and files
+- Audio, video and voice-sample files are mirrored to a private Supabase Storage bucket (`SUPABASE_STORAGE_BUCKET`),
+  by a background sync on the server that runs the app and immediately on Vercel. Missing local files are restored
+  from the bucket on demand (playback, downloads, re-rendering); deleting a file removes the bucket copy.
+- `backend/scripts/migrate_sqlite_to_postgres.py` copies existing local data into Supabase Postgres once
+  `DATABASE_URL` is set. Admin > Settings reports the file-storage status. Supabase's free plan limits a single
+  object to 50 MB: larger videos stay on local disk only (logged).
+
 ## 2026-12-02 - Admin role, real accounts only
 - Added an administrator role. Application settings, AI engine / provider, API keys, database and Supabase
   configuration are visible and usable only by the admin (backend returns 403 to everyone else; the UI hides them

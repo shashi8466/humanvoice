@@ -32,6 +32,8 @@ class Settings(BaseSettings):
     SUPABASE_ANON_KEY: str = ""
     SUPABASE_SERVICE_ROLE_KEY: str = ""
     SUPABASE_STORAGE_BUCKET: str = "voiceverse-media"
+    # Mirror audio/video/voice files to the Supabase Storage bucket (needs the two values above).
+    SUPABASE_STORAGE_ENABLED: bool = True
 
     # Security
     # JWT signing key. Set a long random value in backend/.env (never commit it). If it is missing a random

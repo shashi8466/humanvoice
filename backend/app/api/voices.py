@@ -412,7 +412,8 @@ EVAL_SENTENCES = {
 
 
 def _media_url(path: Optional[str]) -> Optional[str]:
-    if not path or not os.path.exists(path):
+    from backend.app.services.supabase_storage import ensure_local
+    if not path or not ensure_local(path):
         return None
     rel = os.path.relpath(os.path.realpath(path), os.path.realpath(settings.STORAGE_DIR)).replace("\\", "/")
     return None if rel.startswith("..") else f"/api/media/{rel}"

@@ -4,7 +4,14 @@ from pathlib import Path
 from typing import Optional, Tuple
 import aiofiles
 from fastapi import UploadFile, HTTPException, status
-from backend.app.config import settings
+from backend.app.config import settings, ON_VERCEL
+from backend.app.services import supabase_storage
+
+
+def _write_through(path: str) -> None:
+    # Serverless instances have no background thread and lose their disk: store the file in the bucket now.
+    if ON_VERCEL and supabase_storage.enabled():
+        supabase_storage.upload(path)
 
 
 class StorageService:
@@ -56,6 +63,7 @@ class StorageService:
             StorageService.delete_file(dest_path)
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="The uploaded file is empty.")
 
+        _write_through(dest_path)
         relative_url = f"/api/media/{category}/{unique_name}"
         return dest_path, relative_url
 
@@ -69,6 +77,7 @@ class StorageService:
 
         with open(dest_path, "wb") as f:
             f.write(data)
+        _write_through(dest_path)
 
         relative_url = f"/api/media/{category}/{unique_name}"
         return dest_path, relative_url
@@ -80,4 +89,5 @@ class StorageService:
                 os.remove(file_path)
             except Exception:
                 pass
+            supabase_storage.delete(file_path)
 

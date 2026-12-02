@@ -202,6 +202,7 @@ async def get_settings_status(user: User = Depends(require_admin)):
         "supabase_service_role_key_configured": bool(settings.SUPABASE_SERVICE_ROLE_KEY),
         "database_type": db_type,
         "database_url_masked": mask_database_url(settings.DATABASE_URL),
+        "file_storage": __import__("backend.app.services.supabase_storage", fromlist=["status"]).status(),
     }
 
 

@@ -46,8 +46,8 @@ class VoiceProfile(Base):
 
     @property
     def has_source_audio(self) -> bool:
-        import os
-        return bool(self.source_audio_path) and os.path.exists(self.source_audio_path)
+        from backend.app.services.supabase_storage import ensure_local
+        return bool(self.source_audio_path) and ensure_local(self.source_audio_path)
 
 
 class VoiceConsent(Base):

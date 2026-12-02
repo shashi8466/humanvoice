@@ -145,8 +145,18 @@ def verify_script(script: str, transcript: str) -> Dict[str, Any]:
     }
 
 
+def hydrate(project: VideoProject) -> None:
+    """Fetch any of the project's files that are missing locally from Supabase Storage."""
+    from backend.app.services.supabase_storage import ensure_local
+    for p in (project.original_video_path, project.original_audio_path, project.music_audio_path,
+              project.narration_audio_path, project.final_video_path):
+        if p and not os.path.exists(p):
+            ensure_local(p)
+
+
 def media_url(path: Optional[str]) -> Optional[str]:
-    if not path or not os.path.exists(path):
+    from backend.app.services.supabase_storage import ensure_local
+    if not path or not ensure_local(path):
         return None
     rel = os.path.relpath(os.path.realpath(path), os.path.realpath(settings.STORAGE_DIR)).replace("\\", "/")
     return None if rel.startswith("..") else f"/api/media/{rel}"
@@ -203,6 +213,7 @@ async def ensure_background_track(project: VideoProject, db) -> Optional[str]:
     preparation is still running) waits for the running one instead of separating again.
     """
     import asyncio
+    hydrate(project)
     if project.music_audio_path and os.path.exists(project.music_audio_path):
         return project.music_audio_path
     if not project.original_audio_path or not os.path.exists(project.original_audio_path):
@@ -223,6 +234,7 @@ async def ensure_background_track(project: VideoProject, db) -> Optional[str]:
 def render_and_verify(project: VideoProject, *, include_narration: bool, include_music: bool, include_original: bool,
                       narration_volume: float, music_volume: float, original_volume: float, duck_music: bool,
                       fit_mode: str) -> Dict[str, Any]:
+    hydrate(project)
     out_path = StorageService.get_safe_path("video", f"narr_{uuid.uuid4().hex}.mp4")
     render = VideoService.render_mix(
         project.original_video_path, out_path,
@@ -458,6 +470,7 @@ async def run_replace_narration(db, project: VideoProject, voice: VoiceProfile, 
     # The overhead is kept constant and the per-character rate is re-fitted after every section, so a
     # short first section no longer inflates the estimate for the long ones.
     rate = SECONDS_PER_CHAR_ESTIMATE
+    hydrate(project)
     sep_left = 0.0 if (project.music_audio_path and os.path.exists(project.music_audio_path)) or not req.mix_background_audio \
         else SEPARATION_SECONDS_PER_AUDIO_SECOND * float(project.duration or 0)
     t0, chars_done = time.time(), 0
