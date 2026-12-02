@@ -73,14 +73,8 @@ app.include_router(settings_api.router, prefix=settings.API_V1_STR)
 
 @app.get(f"{settings.API_V1_STR}/health", tags=["Health"])
 def health_check():
-    return {
-        "status": "healthy",
-        "service": settings.PROJECT_NAME,
-        "version": settings.VERSION,
-        "provider": settings.DEFAULT_VOICE_PROVIDER,
-        "voice_engine_url": settings.VOICE_ENGINE_URL if settings.DEFAULT_VOICE_PROVIDER == "omnivoice" else None,
-        "elevenlabs_configured": bool(settings.ELEVENLABS_API_KEY)
-    }
+    # Public endpoint: no provider, key or infrastructure details (those are admin-only, see /api/settings).
+    return {"status": "healthy", "service": settings.PROJECT_NAME, "version": settings.VERSION}
 
 
 if __name__ == "__main__":

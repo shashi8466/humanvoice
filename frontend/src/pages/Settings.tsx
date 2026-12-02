@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { api } from '../services/api';
+import { AccountCard } from '../components/AccountCard';
 import { SettingsConfig } from '../types';
 import {
   Settings as SettingsIcon,
@@ -16,7 +17,7 @@ import {
 } from 'lucide-react';
 
 export const Settings: React.FC = () => {
-  const { user } = useAuth();
+  const { isAdmin } = useAuth();
   const [config, setConfig] = useState<SettingsConfig | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -40,8 +41,9 @@ export const Settings: React.FC = () => {
   } | null>(null);
 
   useEffect(() => {
-    loadSettings();
-  }, []);
+    if (isAdmin) loadSettings();
+    else setLoading(false);
+  }, [isAdmin]);
 
   const loadSettings = async () => {
     try {
@@ -158,6 +160,18 @@ export const Settings: React.FC = () => {
       setSaving(false);
     }
   };
+
+  if (!isAdmin) {
+    return (
+      <div className="space-y-8 animate-fadeIn max-w-3xl mx-auto">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-white">Settings</h1>
+          <p className="text-sm text-slate-400 mt-1">Manage your account.</p>
+        </div>
+        <AccountCard />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-8 animate-fadeIn max-w-3xl mx-auto">
@@ -458,24 +472,7 @@ export const Settings: React.FC = () => {
         </div>
       </form>
 
-      {/* Account Info */}
-      <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
-        <h3 className="text-sm font-bold text-slate-200 flex items-center gap-2">
-          <User className="w-4 h-4 text-brand-400" />
-          Active Account
-        </h3>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-          <div>
-            <span className="text-slate-400 block mb-1">Email Address</span>
-            <span className="font-semibold text-slate-100">{user?.email}</span>
-          </div>
-          <div>
-            <span className="text-slate-400 block mb-1">Display Name</span>
-            <span className="font-semibold text-slate-100">{user?.full_name || 'Creator'}</span>
-          </div>
-        </div>
-      </div>
+      <AccountCard />
     </div>
   );
 };

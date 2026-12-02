@@ -2,6 +2,14 @@
 
 All notable changes to VoiceVerse AI. Dates are when the change was made.
 
+## 2026-12-02 - Admin role, real accounts only
+- Added an administrator role. Application settings, AI engine / provider, API keys, database and Supabase
+  configuration are visible and usable only by the admin (backend returns 403 to everyone else; the UI hides them
+  and wording shown to other users no longer names the underlying services). `/api/health` is now minimal.
+- First admin is created from `ADMIN_EMAIL` / `ADMIN_PASSWORD` in `backend/.env` only while no admin exists; the admin
+  then changes email/password under Settings > My account (`PUT /api/auth/me`). Any user can edit their own account.
+- Removed the seeded demo account and pre-filled demo credentials. Vercel refuses to run without `DATABASE_URL`.
+
 ## 2026-12-02 — Vercel multi-service configuration
 
 ### Added

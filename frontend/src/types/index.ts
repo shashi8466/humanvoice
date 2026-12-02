@@ -6,6 +6,7 @@ export interface User {
   is_verified: boolean;
   created_at: string;
   available_credits: number;
+  is_admin?: boolean;
 }
 
 export interface AuthResponse {

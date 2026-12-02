@@ -76,7 +76,44 @@ def init_db():
     except Exception as e:
         print(f"Notice during voice_profiles migration: {e}")
 
-    # No accounts are seeded: every user signs up with their own email and password.
+    try:
+        from sqlalchemy import inspect as _inspect
+        cols = {c["name"] for c in _inspect(engine).get_columns("users")}
+        if "is_admin" not in cols:
+            with engine.begin() as conn:
+                conn.execute(_sql("ALTER TABLE users ADD COLUMN is_admin BOOLEAN NOT NULL DEFAULT FALSE"))
+    except Exception as e:
+        print(f"Notice during users migration: {e}")
+
+    _seed_admin()
+
+
+def _seed_admin():
+    """Create the first administrator from ADMIN_EMAIL / ADMIN_PASSWORD - only while no admin exists."""
+    if not (settings.ADMIN_EMAIL.strip() and settings.ADMIN_PASSWORD):
+        return
+    db = SessionLocal()
+    try:
+        from backend.app.models.user import User, UsageCredits
+        from backend.app.utils.security import get_password_hash
+        if db.query(User).filter(User.is_admin == True).first():  # noqa: E712
+            return  # an admin already exists (possibly with changed credentials): never recreate
+        email = settings.ADMIN_EMAIL.strip().lower()
+        user = db.query(User).filter(User.email == email).first()
+        if user:
+            user.is_admin = True
+        else:
+            user = User(email=email, hashed_password=get_password_hash(settings.ADMIN_PASSWORD),
+                        full_name=settings.ADMIN_NAME, is_active=True, is_verified=True, is_admin=True)
+            db.add(user)
+            db.flush()
+            db.add(UsageCredits(user_id=user.id, available_credits=100000, used_credits=0, tier="pro"))
+        db.commit()
+    except Exception as e:
+        db.rollback()
+        print(f"Notice during admin initialization: {e}")
+    finally:
+        db.close()
 
 
 def configure_database(new_url: str):

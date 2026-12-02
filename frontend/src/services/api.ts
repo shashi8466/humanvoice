@@ -16,6 +16,20 @@ import {
 
 const API_BASE = '/api';
 
+// Only administrators may see which engines/services power the app; everyone else gets neutral wording.
+let adminSession = false;
+export function setAdminSession(isAdmin: boolean) {
+  adminSession = isAdmin;
+}
+function scrubForUser(msg: string): string {
+  if (adminSession) return msg;
+  return msg
+    .replace(/eleven\s?labs?/gi, 'the voice engine')
+    .replace(/omni\s?voice/gi, 'the voice engine')
+    .replace(/supabase|postgres(ql)?|sqlite/gi, 'the database')
+    .replace(/(Settings|API key|API Key)[^.]*\./g, 'Please contact the administrator.');
+}
+
 function getAuthHeaders(): HeadersInit {
   const token = localStorage.getItem('voiceverse_token');
   return token ? { Authorization: `Bearer ${token}` } : {};
@@ -44,7 +58,7 @@ async function handleResponse<T>(res: Response): Promise<T> {
           'if it is deployed, check the backend runtime logs and environment variables.';
       }
     }
-    throw new Error(typeof errorMsg === 'string' ? errorMsg : JSON.stringify(errorMsg));
+    throw new Error(scrubForUser(typeof errorMsg === 'string' ? errorMsg : JSON.stringify(errorMsg)));
   }
   return res.json();
 }
@@ -72,6 +86,15 @@ export const api = {
   async getMe(): Promise<User> {
     const res = await fetch(`${API_BASE}/auth/me`, {
       headers: getAuthHeaders(),
+    });
+    return handleResponse<User>(res);
+  },
+
+  async updateMe(data: { full_name?: string; email?: string; current_password?: string; new_password?: string }): Promise<User> {
+    const res = await fetch(`${API_BASE}/auth/me`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify(data),
     });
     return handleResponse<User>(res);
   },
@@ -127,7 +150,7 @@ export const api = {
     return handleResponse(res);
   },
 
-  async checkShortSample(file: File | Blob, provider = 'elevenlabs'): Promise<ShortSampleCheck> {
+  async checkShortSample(file: File | Blob, provider = 'default'): Promise<ShortSampleCheck> {
     const formData = new FormData();
     formData.append('file', file, 'sample.wav');
     formData.append('provider', provider);

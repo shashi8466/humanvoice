@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../services/api';
+import { useAuth } from '../contexts/AuthContext';
 import { ShortSampleCheck, SettingsConfig } from '../types';
 import { AudioRecorder } from '../components/AudioRecorder';
 import { AudioPlayer } from '../components/AudioPlayer';
@@ -24,12 +25,14 @@ interface CreateVoiceProps {
 }
 
 export const CreateVoice: React.FC<CreateVoiceProps> = ({ onNavigate }) => {
+  const { isAdmin } = useAuth();
   const [activeMethod, setActiveMethod] = useState<'upload' | 'record' | 'short'>('upload');
   const [voiceName, setVoiceName] = useState('');
   const [voiceDescription, setVoiceDescription] = useState('');
   const [settingsConfig, setSettingsConfig] = useState<SettingsConfig | null>(null);
   // Genuine cloning engine chosen in Settings: free local OmniVoice (default) or paid ElevenLabs.
-  const selectedProvider = settingsConfig?.provider === 'elevenlabs' ? 'elevenlabs' : 'omnivoice';
+  // Non-admin users never see or choose the engine: the server uses its configured one ('default').
+  const selectedProvider = !isAdmin ? 'default' : settingsConfig?.provider === 'elevenlabs' ? 'elevenlabs' : 'omnivoice';
 
   // Audio state
   const [stagedAudioPath, setStagedAudioPath] = useState<string | null>(null);
@@ -52,8 +55,8 @@ export const CreateVoice: React.FC<CreateVoiceProps> = ({ onNavigate }) => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    checkProviderSettings();
-  }, []);
+    if (isAdmin) checkProviderSettings();
+  }, [isAdmin]);
 
   const checkProviderSettings = async () => {
     try {
@@ -171,7 +174,7 @@ export const CreateVoice: React.FC<CreateVoiceProps> = ({ onNavigate }) => {
       return;
     }
 
-    if (selectedProvider === 'elevenlabs' && settingsConfig && !settingsConfig.elevenlabs_api_key_configured) {
+    if (isAdmin && selectedProvider === 'elevenlabs' && settingsConfig && !settingsConfig.elevenlabs_api_key_configured) {
       setErrorMessage('ElevenLabs API Key is not configured. Add a key with "Voices: Write" and "Text to Speech" permissions in Settings to clone your voice.');
       return;
     }
@@ -188,7 +191,9 @@ export const CreateVoice: React.FC<CreateVoiceProps> = ({ onNavigate }) => {
     setIsConsentOpen(false);
     try {
       setCloningStatus(
-        selectedProvider === 'omnivoice'
+        !isAdmin
+          ? 'Cloning your voice from your recording and verifying it. This can take a minute...'
+          : selectedProvider !== 'elevenlabs'
           ? 'Cloning your voice on the local OmniVoice engine (selecting the best reference, transcribing, encoding). This can take a minute on CPU...'
           : 'Uploading your recording to ElevenLabs Instant Voice Cloning and verifying the cloned voice...'
       );
@@ -225,7 +230,8 @@ export const CreateVoice: React.FC<CreateVoiceProps> = ({ onNavigate }) => {
         </p>
       </div>
 
-      {/* Engine Selector */}
+      {/* Engine Selector (admin only) */}
+      {isAdmin && (
       <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl flex flex-col md:flex-row items-center justify-between gap-4">
         <div>
           <span className="text-sm font-bold text-white flex items-center gap-2">
@@ -246,9 +252,10 @@ export const CreateVoice: React.FC<CreateVoiceProps> = ({ onNavigate }) => {
           </span>
         </div>
       </div>
+      )}
 
-      {/* ElevenLabs key missing notice */}
-      {selectedProvider === 'elevenlabs' && settingsConfig && !settingsConfig.elevenlabs_api_key_configured && (
+      {/* ElevenLabs key missing notice (admin only) */}
+      {isAdmin && selectedProvider === 'elevenlabs' && settingsConfig && !settingsConfig.elevenlabs_api_key_configured && (
         <div className="p-4 rounded-2xl bg-amber-950/40 border border-amber-800/60 text-xs text-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg">
           <div className="flex items-center gap-2.5">
             <Key className="w-5 h-5 text-amber-400 shrink-0" />
@@ -442,7 +449,7 @@ export const CreateVoice: React.FC<CreateVoiceProps> = ({ onNavigate }) => {
                   <div className="space-y-2 flex-1">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h4 className="text-sm font-bold text-white">
-                        Provider Capability Assessment ({shortCheckResult.provider_name})
+                        Voice Sample Assessment{isAdmin ? ` (${shortCheckResult.provider_name})` : ''}
                       </h4>
                       <span className="text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider bg-black/40 border border-current">
                         Rating: {shortCheckResult.quality_rating}

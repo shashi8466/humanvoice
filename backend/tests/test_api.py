@@ -9,6 +9,8 @@ _TEST_ROOT = tempfile.mkdtemp(prefix="voiceverse_tests_")
 os.environ["DATABASE_URL"] = "sqlite:///" + os.path.join(_TEST_ROOT, "test.db").replace("\\", "/")
 os.environ["STORAGE_DIR"] = os.path.join(_TEST_ROOT, "storage")
 os.environ["ALLOW_SANDBOX_PROVIDER"] = "true"
+os.environ["ADMIN_EMAIL"] = "admin-test@example.com"
+os.environ["ADMIN_PASSWORD"] = "admin-test-pw"
 
 import httpx
 import pytest
@@ -353,15 +355,19 @@ def test_settings_and_sync_api(tmp_path):
             token = r.json()["access_token"]
             headers = {"Authorization": f"Bearer {token}"}
 
+            # Application settings are admin-only
+            a = await client.post("/api/auth/login", json={"email": "admin-test@example.com", "password": "admin-test-pw"})
+            admin_headers = {"Authorization": "Bearer " + a.json()["access_token"]}
+
             # 1. Get settings
-            s_res = await client.get("/api/settings", headers=headers)
+            s_res = await client.get("/api/settings", headers=admin_headers)
             assert s_res.status_code == 200
             s_data = s_res.json()
             assert "elevenlabs_api_key_configured" in s_data
             assert "provider" in s_data
 
             # 2. Test Key with empty/invalid key
-            test_res = await client.post("/api/settings/test-key", json={"api_key": "invalid_test_key_12345"}, headers=headers)
+            test_res = await client.post("/api/settings/test-key", json={"api_key": "invalid_test_key_12345"}, headers=admin_headers)
             assert test_res.status_code == 200
             t_data = test_res.json()
             assert t_data["valid"] is False
@@ -1060,4 +1066,45 @@ def test_concurrent_remixes_do_not_delete_each_others_output(tmp_path):
             for r in results:  # every URL a client was handed must still be playable
                 path = os.path.join(settings.STORAGE_DIR, r.json()["final_video_url"].split("?")[0].replace("/api/media/", ""))
                 assert os.path.exists(path), f"{path} was deleted while its URL was in use"
+    asyncio.run(_test())
+
+
+def test_admin_only_settings_and_account_updates():
+    async def _test():
+        async with make_client() as client:
+            # Admin is seeded from ADMIN_EMAIL / ADMIN_PASSWORD; there is no demo account.
+            demo = await client.post("/api/auth/login", json={"email": "demo@voiceverse.ai", "password": "DemoPass123!"})
+            assert demo.status_code == 401
+            r = await client.post("/api/auth/login", json={"email": "admin-test@example.com", "password": "admin-test-pw"})
+            assert r.status_code == 200 and r.json()["user"]["is_admin"] is True
+            admin_h = {"Authorization": "Bearer " + r.json()["access_token"]}
+
+            email = f"plain_{os.urandom(3).hex()}@example.com"
+            r = await client.post("/api/auth/register", json={"email": email, "password": "Plain-pass-1", "full_name": "Plain"})
+            assert r.status_code in (200, 201) and r.json()["user"]["is_admin"] is False
+            user_h = {"Authorization": "Bearer " + r.json()["access_token"]}
+
+            # Provider / key / database settings: admin only
+            assert (await client.get("/api/settings", headers=user_h)).status_code == 403
+            assert (await client.post("/api/settings", headers=user_h, json={"provider": "elevenlabs"})).status_code == 403
+            assert (await client.post("/api/settings/test-db", headers=user_h, json={"database_url": "sqlite://"})).status_code == 403
+            assert (await client.get("/api/settings", headers=admin_h)).status_code == 200
+
+            # Public health reveals no provider details
+            h = (await client.get("/api/health")).json()
+            assert set(h) == {"status", "service", "version"}
+
+            # Admin changes own email + password (needs current password), then logs in with the new ones
+            bad = await client.put("/api/auth/me", headers=admin_h, json={"new_password": "new-secret-1"})
+            assert bad.status_code == 400
+            ok = await client.put("/api/auth/me", headers=admin_h, json={
+                "email": "new-admin@example.com", "current_password": "admin-test-pw", "new_password": "new-secret-1"})
+            assert ok.status_code == 200 and ok.json()["email"] == "new-admin@example.com"
+            assert (await client.post("/api/auth/login", json={"email": "admin-test@example.com", "password": "admin-test-pw"})).status_code == 401
+            assert (await client.post("/api/auth/login", json={"email": "new-admin@example.com", "password": "new-secret-1"})).status_code == 200
+
+            # Re-running start-up never recreates the old admin once an admin exists
+            init_db()
+            assert (await client.post("/api/auth/login", json={"email": "admin-test@example.com", "password": "admin-test-pw"})).status_code == 401
+
     asyncio.run(_test())

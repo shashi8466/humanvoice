@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { api } from '../services/api';
+import { useAuth } from '../contexts/AuthContext';
 import { VoiceProfile, isUsableVoice } from '../types';
 import {
   Mic2,
@@ -28,6 +29,7 @@ interface MyVoicesProps {
 }
 
 export const MyVoices: React.FC<MyVoicesProps> = ({ onNavigate, createdVoiceId }) => {
+  const { isAdmin } = useAuth();
   const [checkVoiceId, setCheckVoiceId] = useState<string | null>(createdVoiceId || null);
   const [autoRunCheck, setAutoRunCheck] = useState<boolean>(!!createdVoiceId);
   const [voices, setVoices] = useState<VoiceProfile[]>([]);
@@ -97,7 +99,7 @@ export const MyVoices: React.FC<MyVoicesProps> = ({ onNavigate, createdVoiceId }
       setError(null);
       const res = await api.previewVoice(voice.id);
       setPreviewAudioUrl(res.preview_url);
-      setPreviewMeta(`${res.provider} voice ${res.provider_voice_id} · model ${res.model_id}`);
+      setPreviewMeta(isAdmin ? `${res.provider} voice ${res.provider_voice_id} · model ${res.model_id}` : 'Generated with your cloned voice');
     } catch (err: any) {
       setError(err.message || 'Failed to generate preview audio from provider');
     } finally {
@@ -114,7 +116,7 @@ export const MyVoices: React.FC<MyVoicesProps> = ({ onNavigate, createdVoiceId }
       setVoices(voices.map((v) => (v.id === voice.id ? updated : v)));
       setNotification(`"${voice.voice_name}" was cloned from its original recording (${updated.provider} voice ${updated.provider_voice_id}). Click Preview to hear it.`);
     } catch (err: any) {
-      setError(err.message || 'Voice cloning failed. Check that the voice engine is running (start_voice_engine.bat) or your provider settings.');
+      setError(err.message || (isAdmin ? 'Voice cloning failed. Check that the voice engine is running (start_voice_engine.bat) or your provider settings.' : 'Voice cloning failed. Please try again or contact the administrator.'));
     } finally {
       setSyncingId(null);
     }
@@ -284,7 +286,7 @@ export const MyVoices: React.FC<MyVoicesProps> = ({ onNavigate, createdVoiceId }
                           {usable ? (
                             <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-brand-500/10 text-brand-400 border border-brand-500/30 font-bold uppercase flex items-center gap-1">
                               <span className="w-1.5 h-1.5 rounded-full bg-brand-400" />
-                              REAL CLONE ({voice.provider.toUpperCase()})
+                              REAL CLONE{isAdmin ? ` (${voice.provider.toUpperCase()})` : ''}
                             </span>
                           ) : failedSelfTest ? (
                             <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-red-500/10 text-red-400 border border-red-500/30 font-bold uppercase flex items-center gap-1">
@@ -294,7 +296,7 @@ export const MyVoices: React.FC<MyVoicesProps> = ({ onNavigate, createdVoiceId }
                           ) : isProviderMissing ? (
                             <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-red-500/10 text-red-400 border border-red-500/30 font-bold uppercase flex items-center gap-1">
                               <span className="w-1.5 h-1.5 rounded-full bg-red-400" />
-                              DELETED ON PROVIDER
+                              VOICE UNAVAILABLE
                             </span>
                           ) : voice.is_test_voice ? (
                             <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/30 font-bold uppercase flex items-center gap-1">
@@ -327,7 +329,7 @@ export const MyVoices: React.FC<MyVoicesProps> = ({ onNavigate, createdVoiceId }
                         {failedSelfTest
                           ? 'This voice failed the automatic quality self-test: speech generated from it is not intelligible, so it is not offered as an actor. Its recording is probably not clear single-speaker speech (e.g. a movie clip with music). Create a new voice from 30 s – 2 min of clear speech.'
                           : isProviderMissing
-                          ? `This cloned voice no longer exists on ${voice.provider}.`
+                          ? 'This cloned voice is no longer available. Clone it again from your recording.'
                           : voice.is_test_voice
                           ? 'Test profile with synthetic tones; it was never cloned.'
                           : 'Created by the old engine, which played a stock voice instead of yours.'}

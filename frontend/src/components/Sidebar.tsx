@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { useAuth } from '../contexts/AuthContext';
+import { api } from '../services/api';
 import {
   LayoutDashboard,
   Mic2,
@@ -56,12 +58,12 @@ const PROVIDER_LABEL: Record<string, string> = {
 export const Sidebar: React.FC<SidebarProps> = ({ currentTab, onSelectTab }) => {
   const [provider, setProvider] = useState<string | null>(null);
 
+  const { isAdmin } = useAuth();
+
   useEffect(() => {
-    fetch('/api/health')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((h) => h && setProvider(h.provider))
-      .catch(() => setProvider(null));
-  }, []);
+    if (!isAdmin) return;
+    api.getSettings().then((c) => setProvider(c.provider)).catch(() => setProvider(null));
+  }, [isAdmin]);
 
   return (
     <aside className="w-60 shrink-0 border-r border-white/5 bg-ink-900/60 backdrop-blur flex flex-col min-h-[calc(100vh-4rem)] p-4 select-none">
@@ -96,6 +98,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentTab, onSelectTab }) => 
         ))}
       </nav>
 
+      {isAdmin && (
       <div className="mt-6 rounded-xl border border-white/8 bg-white/[0.03] p-3.5">
         <div className="flex items-center gap-2 text-[11px] font-medium text-slate-300">
           <span className={`h-1.5 w-1.5 rounded-full ${provider ? 'bg-emerald-400' : 'bg-slate-600'}`} />
@@ -106,6 +109,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentTab, onSelectTab }) => 
         </div>
         <div className="mt-1 text-[10px] text-slate-500">Telugu · Hindi · English</div>
       </div>
+      )}
     </aside>
   );
 };

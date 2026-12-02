@@ -40,6 +40,12 @@ class Settings(BaseSettings):
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440
 
+    # First administrator. Created on first start ONLY when no admin exists yet; afterwards the admin changes
+    # the email/password in Settings and these values are ignored. Keep them in backend/.env (never commit).
+    ADMIN_EMAIL: str = ""
+    ADMIN_PASSWORD: str = ""
+    ADMIN_NAME: str = "Administrator"
+
     # Storage & Upload limits
     STORAGE_DIR: str = "./storage"
     MAX_AUDIO_UPLOAD_SIZE_MB: int = 50

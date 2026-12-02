@@ -59,3 +59,10 @@ def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(
     if not user.is_active:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Inactive user account")
     return user
+
+
+def require_admin(user=Depends(get_current_user)):
+    """Dependency for admin-only endpoints (application settings, provider and database configuration)."""
+    if not getattr(user, "is_admin", False):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Administrator access required.")
+    return user

@@ -6,7 +6,7 @@ from pydantic import BaseModel
 import httpx
 from sqlalchemy import create_engine, text
 from backend.app.config import settings
-from backend.app.utils.security import get_current_user
+from backend.app.utils.security import require_admin
 from backend.app.models.user import User
 from backend.app.database import configure_database
 
@@ -170,7 +170,7 @@ def verify_database_url_connection(db_url: str) -> Dict[str, Any]:
 
 
 @router.get("")
-async def get_settings_status(user: User = Depends(get_current_user)):
+async def get_settings_status(user: User = Depends(require_admin)):
     api_key = settings.ELEVENLABS_API_KEY.strip()
     status_str = "unconfigured"
     user_info = None
@@ -208,7 +208,7 @@ async def get_settings_status(user: User = Depends(get_current_user)):
 @router.post("")
 async def update_settings(
     req: SettingsUpdateRequest,
-    user: User = Depends(get_current_user)
+    user: User = Depends(require_admin)
 ):
     changed = False
 
@@ -294,19 +294,19 @@ async def update_settings(
 
 
 @router.post("/test-key")
-async def test_key(req: TestKeyRequest, user: User = Depends(get_current_user)):
+async def test_key(req: TestKeyRequest, user: User = Depends(require_admin)):
     res = await verify_elevenlabs_key(req.api_key)
     return res
 
 
 @router.post("/test-supabase")
-async def test_supabase(req: TestSupabaseRequest, user: User = Depends(get_current_user)):
+async def test_supabase(req: TestSupabaseRequest, user: User = Depends(require_admin)):
     target_url = req.supabase_url or settings.SUPABASE_URL
     res = await verify_supabase_connection(target_url, req.api_key)
     return res
 
 
 @router.post("/test-db")
-def test_db_connection(req: TestDatabaseRequest, user: User = Depends(get_current_user)):
+def test_db_connection(req: TestDatabaseRequest, user: User = Depends(require_admin)):
     return verify_database_url_connection(req.database_url)
 

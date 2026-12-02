@@ -116,9 +116,11 @@ async def record_voice_audio(
 @router.post("/check-short-sample", response_model=ShortSampleCheckResponse)
 async def check_short_sample(
     file: UploadFile = File(...),
-    provider: str = Form("elevenlabs"),
+    provider: str = Form("default"),
     user: User = Depends(get_current_user)
 ):
+    if provider in ("", "default"):
+        provider = settings.DEFAULT_VOICE_PROVIDER
     """
     Method C: Upload very short audio sample (including 1-2s) and check provider capability.
     Accurately diagnoses duration, speech presence, noise, and minimum provider requirements.
@@ -180,7 +182,8 @@ def _validate_enrollment_or_raise(audio_path: str, provider) -> None:
 
 def _get_cloning_provider(provider_name: Optional[str]):
     try:
-        provider = get_voice_provider((provider_name or settings.DEFAULT_VOICE_PROVIDER).lower())
+        name = (provider_name or settings.DEFAULT_VOICE_PROVIDER).lower()
+        provider = get_voice_provider(settings.DEFAULT_VOICE_PROVIDER.lower() if name == "default" else name)
     except Exception as e:
         raise provider_error_to_http(e, "Voice cloning unavailable")
     if provider.name not in GENUINE_CLONE_PROVIDERS and not (provider.name == "sandbox" and sandbox_allowed()):
