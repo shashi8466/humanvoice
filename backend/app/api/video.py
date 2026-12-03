@@ -17,7 +17,7 @@ from backend.app.schemas.video import (
 from backend.app.config import settings
 from backend.app.utils.security import get_current_user
 from backend.app.services.storage_service import StorageService
-from backend.app.services.video_service import VideoService
+from backend.app.services.video_service import VideoService, MediaToolsMissing
 from backend.app.services.stt_service import STTService
 from backend.app.services.translation_service import TranslationService
 from backend.app.services.voice_synthesis import (
@@ -100,7 +100,11 @@ async def upload_video(
         file, "video", "vid_", max_bytes=settings.MAX_VIDEO_UPLOAD_SIZE_MB * 1024 * 1024)
     try:
         video_info = VideoService.get_video_info(saved_video_path)
-    except Exception:
+    except MediaToolsMissing:
+        StorageService.delete_file(saved_video_path)
+        raise HTTPException(status_code=501, detail="Video processing is not available on this server because FFmpeg is not installed. Run the studio on the computer or server that has FFmpeg (start_all.bat) to upload and voice videos.")
+    except Exception as exc:
+        logging.getLogger("voiceverse.video").warning("Could not read uploaded video %s: %s", file.filename, exc)
         StorageService.delete_file(saved_video_path)
         raise HTTPException(status_code=400, detail="This file is not a readable video (it may be corrupted or incomplete).")
     if not video_info["has_video"] or video_info["duration"] <= 0:

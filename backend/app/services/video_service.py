@@ -1,9 +1,14 @@
+import shutil
 import os
 import json
 import subprocess
 import tempfile
 import uuid
 from typing import Dict, Any, List, Optional
+
+
+class MediaToolsMissing(RuntimeError):
+    """FFmpeg/FFprobe is not available where the backend runs (for example on Vercel)."""
 
 
 class VideoService:
@@ -14,6 +19,8 @@ class VideoService:
         """
         if not os.path.exists(video_path):
             raise FileNotFoundError(f"Video file not found: {video_path}")
+        if not shutil.which("ffprobe"):
+            raise MediaToolsMissing("FFprobe/FFmpeg is not installed on this server.")
 
         cmd = [
             "ffprobe",
