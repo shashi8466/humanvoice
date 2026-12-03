@@ -127,6 +127,9 @@ if ON_VERCEL:
 # Hosted providers hand out "postgres://..." which SQLAlchemy 2 no longer accepts.
 if settings.DATABASE_URL.startswith("postgres://"):
     settings.DATABASE_URL = "postgresql://" + settings.DATABASE_URL[len("postgres://"):]
+# Newer SQLAlchemy defaults a bare "postgresql://" to the psycopg3 driver; this project ships psycopg2.
+if settings.DATABASE_URL.startswith("postgresql://"):
+    settings.DATABASE_URL = "postgresql+psycopg2://" + settings.DATABASE_URL[len("postgresql://"):]
 
 # Ensure storage directories exist
 os.makedirs(os.path.join(settings.STORAGE_DIR, "audio"), exist_ok=True)
