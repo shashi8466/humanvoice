@@ -3,6 +3,7 @@ from datetime import datetime
 from sqlalchemy import Column, String, Text, DateTime, ForeignKey, Float, Integer, JSON
 from sqlalchemy.orm import relationship
 from backend.app.database import Base
+from backend.app.db_types import GUID
 
 
 def generate_uuid():
@@ -12,9 +13,9 @@ def generate_uuid():
 class VideoProject(Base):
     __tablename__ = "video_projects"
 
-    id = Column(String(36), primary_key=True, default=generate_uuid)
-    user_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
-    voice_profile_id = Column(String(36), ForeignKey("voice_profiles.id", ondelete="SET NULL"), nullable=True)
+    id = Column(GUID, primary_key=True, default=generate_uuid)
+    user_id = Column(GUID, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    voice_profile_id = Column(GUID, ForeignKey("voice_profiles.id", ondelete="SET NULL"), nullable=True)
     title = Column(String(255), default="Untitled Video Project")
     mode = Column(String(50), default="dubbing")  # 'replace_voice' or 'dubbing'
     original_video_path = Column(Text, nullable=False)

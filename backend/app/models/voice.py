@@ -3,6 +3,7 @@ from datetime import datetime
 from sqlalchemy import Column, String, Text, DateTime, ForeignKey, JSON
 from sqlalchemy.orm import relationship
 from backend.app.database import Base
+from backend.app.db_types import GUID
 
 
 def generate_uuid():
@@ -12,8 +13,8 @@ def generate_uuid():
 class VoiceProfile(Base):
     __tablename__ = "voice_profiles"
 
-    id = Column(String(36), primary_key=True, default=generate_uuid)
-    user_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    id = Column(GUID, primary_key=True, default=generate_uuid)
+    user_id = Column(GUID, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     voice_name = Column(String(100), nullable=False)
     provider = Column(String(50), default="elevenlabs", nullable=False)
     provider_voice_id = Column(String(255), nullable=False)
@@ -53,9 +54,9 @@ class VoiceProfile(Base):
 class VoiceConsent(Base):
     __tablename__ = "voice_consents"
 
-    id = Column(String(36), primary_key=True, default=generate_uuid)
-    user_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
-    voice_profile_id = Column(String(36), ForeignKey("voice_profiles.id", ondelete="CASCADE"), nullable=True)
+    id = Column(GUID, primary_key=True, default=generate_uuid)
+    user_id = Column(GUID, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    voice_profile_id = Column(GUID, ForeignKey("voice_profiles.id", ondelete="CASCADE"), nullable=True)
     consent_type = Column(String(100), default="owner_declaration", nullable=False)
     declaration_text = Column(Text, nullable=False)
     verification_phrase = Column(Text, nullable=True)
