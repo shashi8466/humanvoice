@@ -14,7 +14,7 @@ import {
   NarrationMeta
 } from '../types';
 
-const API_BASE = '/api';
+import { apiBase, rewriteMedia } from './apiBase';
 
 // Only administrators may see which engines/services power the app; everyone else gets neutral wording.
 // Wording is scrubbed only while a non-admin user is signed in (setup/config messages stay readable otherwise).
@@ -61,13 +61,13 @@ async function handleResponse<T>(res: Response): Promise<T> {
     }
     throw new Error(scrubForUser(typeof errorMsg === 'string' ? errorMsg : JSON.stringify(errorMsg)));
   }
-  return res.json();
+  return rewriteMedia(await res.json());
 }
 
 export const api = {
   // Auth
   async login(email: string, password: string): Promise<AuthResponse> {
-    const res = await fetch(`${API_BASE}/auth/login`, {
+    const res = await fetch(`${apiBase()}/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password }),
@@ -76,7 +76,7 @@ export const api = {
   },
 
   async register(email: string, password: string, full_name?: string): Promise<AuthResponse> {
-    const res = await fetch(`${API_BASE}/auth/register`, {
+    const res = await fetch(`${apiBase()}/auth/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password, full_name }),
@@ -85,14 +85,14 @@ export const api = {
   },
 
   async getMe(): Promise<User> {
-    const res = await fetch(`${API_BASE}/auth/me`, {
+    const res = await fetch(`${apiBase()}/auth/me`, {
       headers: getAuthHeaders(),
     });
     return handleResponse<User>(res);
   },
 
   async updateMe(data: { full_name?: string; email?: string; current_password?: string; new_password?: string }): Promise<User> {
-    const res = await fetch(`${API_BASE}/auth/me`, {
+    const res = await fetch(`${apiBase()}/auth/me`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
       body: JSON.stringify(data),
@@ -101,7 +101,7 @@ export const api = {
   },
 
   async forgotPassword(email: string): Promise<{ message: string }> {
-    const res = await fetch(`${API_BASE}/auth/forgot-password`, {
+    const res = await fetch(`${apiBase()}/auth/forgot-password`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email }),
@@ -111,7 +111,7 @@ export const api = {
 
   // Voices
   async getLanguages(): Promise<Language[]> {
-    const res = await fetch(`${API_BASE}/voices/meta/languages`);
+    const res = await fetch(`${apiBase()}/voices/meta/languages`);
     return handleResponse<Language[]>(res);
   },
 
@@ -125,7 +125,7 @@ export const api = {
   }> {
     const formData = new FormData();
     formData.append('file', file);
-    const res = await fetch(`${API_BASE}/voices/upload`, {
+    const res = await fetch(`${apiBase()}/voices/upload`, {
       method: 'POST',
       headers: getAuthHeaders(),
       body: formData,
@@ -143,7 +143,7 @@ export const api = {
   }> {
     const formData = new FormData();
     formData.append('file', blob, 'recorded_voice.webm');
-    const res = await fetch(`${API_BASE}/voices/record`, {
+    const res = await fetch(`${apiBase()}/voices/record`, {
       method: 'POST',
       headers: getAuthHeaders(),
       body: formData,
@@ -155,7 +155,7 @@ export const api = {
     const formData = new FormData();
     formData.append('file', file, 'sample.wav');
     formData.append('provider', provider);
-    const res = await fetch(`${API_BASE}/voices/check-short-sample`, {
+    const res = await fetch(`${apiBase()}/voices/check-short-sample`, {
       method: 'POST',
       headers: getAuthHeaders(),
       body: formData,
@@ -181,7 +181,7 @@ export const api = {
     formData.append('declaration_text', data.declaration_text);
     if (data.verification_phrase) formData.append('verification_phrase', data.verification_phrase);
 
-    const res = await fetch(`${API_BASE}/voices/clone`, {
+    const res = await fetch(`${apiBase()}/voices/clone`, {
       method: 'POST',
       headers: getAuthHeaders(),
       body: formData,
@@ -192,7 +192,7 @@ export const api = {
   async syncVoiceToElevenLabs(id: string): Promise<VoiceProfile> {
     // Re-clones the profile from its stored original recording with the configured genuine
     // cloning provider (OmniVoice by default, or ElevenLabs if selected in Settings).
-    const res = await fetch(`${API_BASE}/voices/${id}/sync`, {
+    const res = await fetch(`${apiBase()}/voices/${id}/sync`, {
       method: 'POST',
       headers: getAuthHeaders(),
     });
@@ -200,21 +200,21 @@ export const api = {
   },
 
   async listVoices(): Promise<VoiceProfile[]> {
-    const res = await fetch(`${API_BASE}/voices`, {
+    const res = await fetch(`${apiBase()}/voices`, {
       headers: getAuthHeaders(),
     });
     return handleResponse<VoiceProfile[]>(res);
   },
 
   async getVoice(id: string): Promise<VoiceProfile> {
-    const res = await fetch(`${API_BASE}/voices/${id}`, {
+    const res = await fetch(`${apiBase()}/voices/${id}`, {
       headers: getAuthHeaders(),
     });
     return handleResponse<VoiceProfile>(res);
   },
 
   async updateVoice(id: string, update: { voice_name?: string; description?: string }): Promise<VoiceProfile> {
-    const res = await fetch(`${API_BASE}/voices/${id}`, {
+    const res = await fetch(`${apiBase()}/voices/${id}`, {
       method: 'PATCH',
       headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
       body: JSON.stringify(update),
@@ -223,7 +223,7 @@ export const api = {
   },
 
   async deleteVoice(id: string): Promise<{ message: string }> {
-    const res = await fetch(`${API_BASE}/voices/${id}`, {
+    const res = await fetch(`${apiBase()}/voices/${id}`, {
       method: 'DELETE',
       headers: getAuthHeaders(),
     });
@@ -232,7 +232,7 @@ export const api = {
 
   /** Measured voice accuracy check (generates a new sentence and compares it with the original). */
   async evaluateVoice(id: string, language = 'en', text?: string): Promise<AccuracyReport> {
-    const res = await fetch(`${API_BASE}/voices/${id}/evaluate`, {
+    const res = await fetch(`${apiBase()}/voices/${id}/evaluate`, {
       method: 'POST',
       headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
       body: JSON.stringify({ language, text }),
@@ -241,7 +241,7 @@ export const api = {
   },
 
   async recordListeningVerdict(id: string, language: string, sounds_like_me: boolean, note?: string): Promise<AccuracyReport> {
-    const res = await fetch(`${API_BASE}/voices/${id}/listening`, {
+    const res = await fetch(`${apiBase()}/voices/${id}/listening`, {
       method: 'POST',
       headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
       body: JSON.stringify({ language, sounds_like_me, note }),
@@ -256,7 +256,7 @@ export const api = {
     model_id: string;
     language: string;
   }> {
-    const res = await fetch(`${API_BASE}/voices/${id}/preview?language=${encodeURIComponent(language)}`, {
+    const res = await fetch(`${apiBase()}/voices/${id}/preview?language=${encodeURIComponent(language)}`, {
       method: 'POST',
       headers: getAuthHeaders(),
     });
@@ -276,7 +276,7 @@ export const api = {
       speed: number;
     };
   }): Promise<AudioGeneration> {
-    const res = await fetch(`${API_BASE}/tts/generate`, {
+    const res = await fetch(`${apiBase()}/tts/generate`, {
       method: 'POST',
       headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -285,14 +285,14 @@ export const api = {
   },
 
   async getTTSHistory(): Promise<AudioGeneration[]> {
-    const res = await fetch(`${API_BASE}/tts/history`, {
+    const res = await fetch(`${apiBase()}/tts/history`, {
       headers: getAuthHeaders(),
     });
     return handleResponse<AudioGeneration[]>(res);
   },
 
   async deleteTTS(id: string): Promise<{ message: string }> {
-    const res = await fetch(`${API_BASE}/tts/${id}`, {
+    const res = await fetch(`${apiBase()}/tts/${id}`, {
       method: 'DELETE',
       headers: getAuthHeaders(),
     });
@@ -316,7 +316,7 @@ export const api = {
     if (title) formData.append('title', title);
     return new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
-      xhr.open('POST', `${API_BASE}/video/upload`);
+      xhr.open('POST', `${apiBase()}/video/upload`);
       const token = localStorage.getItem('voiceverse_token');
       if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
       xhr.upload.onprogress = (e) => {
@@ -325,7 +325,7 @@ export const api = {
       xhr.onload = () => {
         let body: any = null;
         try { body = JSON.parse(xhr.responseText); } catch { /* non-JSON error page */ }
-        if (xhr.status >= 200 && xhr.status < 300) resolve(body);
+        if (xhr.status >= 200 && xhr.status < 300) resolve(rewriteMedia(body));
         else reject(new Error(body?.detail || `Upload failed (HTTP ${xhr.status})`));
       };
       xhr.onerror = () => reject(new Error('Upload was interrupted (network error). Please try again.'));
@@ -342,7 +342,7 @@ export const api = {
   }> {
     const formData = new FormData();
     formData.append('project_id', project_id);
-    const res = await fetch(`${API_BASE}/video/transcribe`, {
+    const res = await fetch(`${apiBase()}/video/transcribe`, {
       method: 'POST',
       headers: getAuthHeaders(),
       body: formData,
@@ -361,7 +361,7 @@ export const api = {
     target_language: string;
     segments: TranscriptSegment[];
   }> {
-    const res = await fetch(`${API_BASE}/video/translate`, {
+    const res = await fetch(`${apiBase()}/video/translate`, {
       method: 'POST',
       headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -384,7 +384,7 @@ export const api = {
     narration_audio_url?: string;
     status: string;
   }> {
-    const res = await fetch(`${API_BASE}/video/replace-narration`, {
+    const res = await fetch(`${apiBase()}/video/replace-narration`, {
       method: 'POST',
       headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -412,7 +412,7 @@ export const api = {
     start_offset?: number;
     section_gap?: number;
   }): Promise<{ job_id: string; project_id: string; status: string }> {
-    const res = await fetch(`${API_BASE}/video/replace-narration/start`, {
+    const res = await fetch(`${apiBase()}/video/replace-narration/start`, {
       method: 'POST',
       headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -424,7 +424,7 @@ export const api = {
   async retimeNarration(projectId: string, payload: {
     start_offset: number; section_gap: number; section_starts?: (number | null)[];
   }): Promise<{ final_video_url: string; narration_audio_url: string; narration_meta: NarrationMeta }> {
-    const res = await fetch(`${API_BASE}/video/projects/${projectId}/timing`, {
+    const res = await fetch(`${apiBase()}/video/projects/${projectId}/timing`, {
       method: 'POST',
       headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -434,7 +434,7 @@ export const api = {
 
   /** Regenerate ONE narration section (optionally with edited text). Returns a job to poll. */
   async regenerateSection(projectId: string, index: number, text?: string): Promise<{ job_id: string }> {
-    const res = await fetch(`${API_BASE}/video/projects/${projectId}/sections/${index}/regenerate`, {
+    const res = await fetch(`${apiBase()}/video/projects/${projectId}/sections/${index}/regenerate`, {
       method: 'POST',
       headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
       body: JSON.stringify({ text }),
@@ -454,7 +454,7 @@ export const api = {
     duck_music: boolean;
     fit_mode?: 'extend' | 'trim';
   }): Promise<{ project_id: string; final_video_url: string; status: string; narration_meta?: NarrationMeta }> {
-    const res = await fetch(`${API_BASE}/video/remix`, {
+    const res = await fetch(`${apiBase()}/video/remix`, {
       method: 'POST',
       headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -477,7 +477,7 @@ export const api = {
     status: string;
     message: string;
   }> {
-    const res = await fetch(`${API_BASE}/video/dub`, {
+    const res = await fetch(`${apiBase()}/video/dub`, {
       method: 'POST',
       headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -486,21 +486,21 @@ export const api = {
   },
 
   async listVideoProjects(): Promise<VideoProject[]> {
-    const res = await fetch(`${API_BASE}/video/projects`, {
+    const res = await fetch(`${apiBase()}/video/projects`, {
       headers: getAuthHeaders(),
     });
     return handleResponse<VideoProject[]>(res);
   },
 
   async getVideoProject(id: string): Promise<VideoProject> {
-    const res = await fetch(`${API_BASE}/video/projects/${id}`, {
+    const res = await fetch(`${apiBase()}/video/projects/${id}`, {
       headers: getAuthHeaders(),
     });
     return handleResponse<VideoProject>(res);
   },
 
   async deleteVideoProject(id: string): Promise<{ message: string }> {
-    const res = await fetch(`${API_BASE}/video/projects/${id}`, {
+    const res = await fetch(`${apiBase()}/video/projects/${id}`, {
       method: 'DELETE',
       headers: getAuthHeaders(),
     });
@@ -515,7 +515,7 @@ export const api = {
     error_message?: string;
     result_data?: any;
   }> {
-    const res = await fetch(`${API_BASE}/jobs/${id}`, {
+    const res = await fetch(`${apiBase()}/jobs/${id}`, {
       headers: getAuthHeaders(),
     });
     return handleResponse(res);
@@ -523,14 +523,14 @@ export const api = {
 
   // Credits & Metrics
   async getCredits(): Promise<CreditsData> {
-    const res = await fetch(`${API_BASE}/credits`, {
+    const res = await fetch(`${apiBase()}/credits`, {
       headers: getAuthHeaders(),
     });
     return handleResponse<CreditsData>(res);
   },
 
   async getUsage(): Promise<UsageMetrics> {
-    const res = await fetch(`${API_BASE}/usage`, {
+    const res = await fetch(`${apiBase()}/usage`, {
       headers: getAuthHeaders(),
     });
     return handleResponse<UsageMetrics>(res);
@@ -538,7 +538,7 @@ export const api = {
 
   // Settings & Provider Configuration
   async getSettings(): Promise<SettingsConfig> {
-    const res = await fetch(`${API_BASE}/settings`, {
+    const res = await fetch(`${apiBase()}/settings`, {
       headers: getAuthHeaders(),
     });
     return handleResponse<SettingsConfig>(res);
@@ -554,7 +554,7 @@ export const api = {
     supabase_service_role_key?: string;
     database_url?: string;
   }): Promise<any> {
-    const res = await fetch(`${API_BASE}/settings`, {
+    const res = await fetch(`${apiBase()}/settings`, {
       method: 'POST',
       headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
@@ -570,7 +570,7 @@ export const api = {
     can_clone_voices?: boolean;
     error?: string;
   }> {
-    const res = await fetch(`${API_BASE}/settings/test-key`, {
+    const res = await fetch(`${apiBase()}/settings/test-key`, {
       method: 'POST',
       headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
       body: JSON.stringify({ api_key: apiKey }),
@@ -579,7 +579,7 @@ export const api = {
   },
 
   async testSupabaseKey(apiKey: string, supabaseUrl?: string): Promise<{ valid: boolean; message?: string; error?: string }> {
-    const res = await fetch(`${API_BASE}/settings/test-supabase`, {
+    const res = await fetch(`${apiBase()}/settings/test-supabase`, {
       method: 'POST',
       headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
       body: JSON.stringify({ api_key: apiKey, supabase_url: supabaseUrl }),
@@ -588,7 +588,7 @@ export const api = {
   },
 
   async testDatabaseUrl(databaseUrl: string): Promise<{ valid: boolean; message?: string; error?: string }> {
-    const res = await fetch(`${API_BASE}/settings/test-db`, {
+    const res = await fetch(`${apiBase()}/settings/test-db`, {
       method: 'POST',
       headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
       body: JSON.stringify({ database_url: databaseUrl }),

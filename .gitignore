@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+!frontend/.env.production
 backend/.env
 
 # ---- User data (voice recordings, generated audio/video, local database) ----

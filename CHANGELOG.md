@@ -2,6 +2,12 @@
 
 All notable changes to VoiceVerse AI. Dates are when the change was made.
 
+## 2026-12-04 - Free public studio via tunnel
+- `start_public.bat` / `backend/scripts/publish_tunnel.py` start a free Cloudflare quick tunnel to the local backend and
+  publish its address to a public Supabase Storage file. The Vercel site reads it (`frontend/src/services/apiBase.ts`),
+  and while the studio computer is online sends all API calls (video upload, voice cloning, TTS, media) there; otherwise
+  it falls back to the Vercel backend (sign-in, settings). `start_all.bat` starts the tunnel too.
+
 ## 2026-12-03 - Supabase for data and files
 - Audio, video and voice-sample files are mirrored to a private Supabase Storage bucket (`SUPABASE_STORAGE_BUCKET`),
   by a background sync on the server that runs the app and immediately on Vercel. Missing local files are restored

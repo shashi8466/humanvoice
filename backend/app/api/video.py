@@ -102,7 +102,7 @@ async def upload_video(
         video_info = VideoService.get_video_info(saved_video_path)
     except MediaToolsMissing:
         StorageService.delete_file(saved_video_path)
-        raise HTTPException(status_code=501, detail="Video processing is not available on this server because FFmpeg is not installed. Run the studio on the computer or server that has FFmpeg (start_all.bat) to upload and voice videos.")
+        raise HTTPException(status_code=501, detail="The video studio is offline right now. Please try again a little later.")
     except Exception as exc:
         logging.getLogger("voiceverse.video").warning("Could not read uploaded video %s: %s", file.filename, exc)
         StorageService.delete_file(saved_video_path)
